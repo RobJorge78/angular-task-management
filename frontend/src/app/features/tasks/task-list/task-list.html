@@ -1,0 +1,264 @@
+
+<div class="task-page">
+
+  <header class="page-header">
+    <div>
+      <h1>Task Management</h1>
+      <p>Organize, track, and manage your daily tasks.</p>
+    </div>
+
+    <button mat-stroked-button
+            (click)="loadTasks()"
+            [disabled]="loading()">
+      Refresh Tasks
+    </button>
+  </header>
+
+  @if (error()) {
+    <div class="message error-message" role="alert">
+      {{ error() }}
+    </div>
+  }
+
+  @if (success()) {
+    <div class="message success-message" role="status">
+      {{ success() }}
+    </div>
+  }
+
+  <mat-card class="form-card">
+
+    <mat-card-header>
+      <mat-card-title>
+        {{ editingTaskId() === null ? 'Create New Task' : 'Edit Task' }}
+      </mat-card-title>
+    </mat-card-header>
+
+    <mat-card-content>
+
+      <form [formGroup]="taskForm"
+            (ngSubmit)="saveTask()"
+            class="task-form">
+
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>Task title</mat-label>
+
+          <input matInput
+                 formControlName="title"
+                 placeholder="Enter task title">
+
+          @if (taskForm.controls.title.invalid) {
+            <mat-error>
+              Enter a valid title of up to 150 characters.
+            </mat-error>
+          }
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>Description</mat-label>
+
+          <textarea matInput
+                    formControlName="description"
+                    rows="3"
+                    placeholder="Enter task details">
+          </textarea>
+
+          @if (taskForm.controls.description.hasError('maxlength')) {
+            <mat-error>
+              Description cannot exceed 2000 characters.
+            </mat-error>
+          }
+        </mat-form-field>
+
+        <div class="form-row">
+
+          <mat-form-field appearance="outline">
+            <mat-label>Status</mat-label>
+
+            <mat-select formControlName="status">
+              @for (status of statuses; track status) {
+                <mat-option [value]="status">
+                  {{ formatStatus(status) }}
+                </mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+
+          <mat-form-field appearance="outline">
+            <mat-label>Priority</mat-label>
+
+            <mat-select formControlName="priority">
+              @for (priority of priorities; track priority) {
+                <mat-option [value]="priority">
+                  {{ priority }}
+                </mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+
+          <mat-form-field appearance="outline">
+            <mat-label>Due date</mat-label>
+
+            <input matInput
+                   type="date"
+                   formControlName="dueDate">
+          </mat-form-field>
+
+        </div>
+
+        <div class="form-actions">
+
+          <button mat-flat-button
+                  type="submit"
+                  [disabled]="saving()">
+
+            @if (saving()) {
+              Saving...
+            } @else {
+              {{ editingTaskId() === null ? 'Create Task' : 'Update Task' }}
+            }
+
+          </button>
+
+          <button mat-stroked-button
+                  type="button"
+                  (click)="resetForm()"
+                  [disabled]="saving()">
+            Cancel
+          </button>
+
+        </div>
+
+      </form>
+
+    </mat-card-content>
+
+  </mat-card>
+
+  <mat-card class="tasks-card">
+
+    <mat-card-header>
+      <mat-card-title>My Tasks</mat-card-title>
+
+      <mat-card-subtitle>
+        {{ tasks().length }} tasks
+      </mat-card-subtitle>
+    </mat-card-header>
+
+    <mat-card-content>
+
+      @if (loading()) {
+
+        <div class="loading-state" role="status">
+          <mat-spinner diameter="40"></mat-spinner>
+          <p>Loading tasks...</p>
+        </div>
+
+      } @else if (tasks().length === 0) {
+
+        <div class="empty-state">
+          <h3>No tasks yet</h3>
+          <p>Create your first task using the form above.</p>
+        </div>
+
+      } @else {
+
+        <div class="table-container">
+
+          <table mat-table [dataSource]="tasks()"
+                 aria-label="Task list">
+
+            <ng-container matColumnDef="title">
+              <th mat-header-cell *matHeaderCellDef>
+                Task
+              </th>
+
+              <td mat-cell *matCellDef="let task">
+                <div class="task-title">{{ task.title }}</div>
+
+                @if (task.description) {
+                  <div class="task-description">
+                    {{ task.description }}
+                  </div>
+                }
+              </td>
+            </ng-container>
+
+            <ng-container matColumnDef="status">
+              <th mat-header-cell *matHeaderCellDef>
+                Status
+              </th>
+
+              <td mat-cell *matCellDef="let task">
+                <span class="status-badge"
+                      [attr.data-status]="task.status">
+                  {{ formatStatus(task.status) }}
+                </span>
+              </td>
+            </ng-container>
+
+            <ng-container matColumnDef="priority">
+              <th mat-header-cell *matHeaderCellDef>
+                Priority
+              </th>
+
+              <td mat-cell *matCellDef="let task">
+                <span class="priority-badge"
+                      [attr.data-priority]="task.priority">
+                  {{ task.priority }}
+                </span>
+              </td>
+            </ng-container>
+
+            <ng-container matColumnDef="dueDate">
+              <th mat-header-cell *matHeaderCellDef>
+                Due Date
+              </th>
+
+              <td mat-cell *matCellDef="let task">
+                {{ task.dueDate || 'Not set' }}
+              </td>
+            </ng-container>
+
+            <ng-container matColumnDef="actions">
+              <th mat-header-cell *matHeaderCellDef>
+                Actions
+              </th>
+
+              <td mat-cell *matCellDef="let task">
+
+                <button mat-button
+                        (click)="editTask(task)"
+                        [disabled]="saving()">
+                  Edit
+                </button>
+
+                <button mat-button
+                        class="delete-button"
+                        (click)="deleteTask(task)"
+                        [disabled]="saving()">
+                  Delete
+                </button>
+
+              </td>
+            </ng-container>
+
+            <tr mat-header-row
+                *matHeaderRowDef="displayedColumns">
+            </tr>
+
+            <tr mat-row
+                *matRowDef="let row; columns: displayedColumns;">
+            </tr>
+
+          </table>
+
+        </div>
+
+      }
+
+    </mat-card-content>
+
+  </mat-card>
+
+</div>

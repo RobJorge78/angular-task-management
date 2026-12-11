@@ -1,1 +1,47 @@
-/* You can add global styles to this file, and also import other style files */
+
+/* Global application styling */
+
+html {
+  min-height: 100%;
+  color-scheme: dark;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: #111827;
+  color: #f1f5f9;
+  font-family: Roboto, "Segoe UI", Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+button,
+input,
+textarea,
+select {
+  font-family: inherit;
+}
+
+::selection {
+  background: #2563eb;
+  color: #ffffff;
+}
+
+/* Angular Material theme adjustments */
+
+html {
+  --mat-sys-surface: #1e293b;
+  --mat-sys-surface-container: #1e293b;
+  --mat-sys-surface-container-high: #334155;
+  --mat-sys-surface-container-highest: #334155;
+  --mat-sys-on-surface: #f1f5f9;
+  --mat-sys-on-surface-variant: #cbd5e1;
+  --mat-sys-primary: #93c5fd;
+  --mat-sys-on-primary: #172554;
+  --mat-sys-outline: #64748b;
+  --mat-sys-error: #fca5a5;
+}

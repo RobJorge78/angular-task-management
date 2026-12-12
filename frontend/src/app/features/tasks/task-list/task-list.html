@@ -1,22 +1,30 @@
 
 <div class="task-page">
 
-  <header class="page-header">
+  <div class="page-header">
     <div>
       <h1>Task Management</h1>
-      <p>Organize, track, and manage your daily tasks.</p>
+      <p>Create, organize and manage your tasks.</p>
     </div>
 
     <button mat-stroked-button
-            (click)="loadTasks()"
-            [disabled]="loading()">
+            type="button"
+            (click)="refreshData()"
+            [disabled]="loading() || projectsLoading()">
+      <mat-icon>refresh</mat-icon>
       Refresh Tasks
     </button>
-  </header>
+  </div>
 
   @if (error()) {
     <div class="message error-message" role="alert">
       {{ error() }}
+    </div>
+  }
+
+  @if (projectError()) {
+    <div class="message error-message" role="alert">
+      {{ projectError() }}
     </div>
   }
 
@@ -30,37 +38,54 @@
 
     <mat-card-header>
       <mat-card-title>
-        {{ editingTaskId() === null ? 'Create New Task' : 'Edit Task' }}
+        {{ editingTaskId() === null
+          ? 'Create New Task'
+          : 'Edit Task' }}
       </mat-card-title>
+
+      <mat-card-subtitle>
+        Enter your task information below.
+      </mat-card-subtitle>
     </mat-card-header>
 
     <mat-card-content>
 
       <form [formGroup]="taskForm"
-            (ngSubmit)="saveTask()"
-            class="task-form">
+            (ngSubmit)="saveTask()">
 
-        <mat-form-field appearance="outline" class="full-width">
+        <mat-form-field appearance="outline"
+                        class="full-width">
+
           <mat-label>Task title</mat-label>
 
           <input matInput
                  formControlName="title"
+                 maxlength="150"
                  placeholder="Enter task title">
 
-          @if (taskForm.controls.title.invalid) {
+          @if (taskForm.controls.title.hasError('required')
+            || taskForm.controls.title.hasError('pattern')) {
+            <mat-error>Title is required.</mat-error>
+          }
+
+          @if (taskForm.controls.title.hasError('maxlength')) {
             <mat-error>
-              Enter a valid title of up to 150 characters.
+              Title cannot exceed 150 characters.
             </mat-error>
           }
+
         </mat-form-field>
 
-        <mat-form-field appearance="outline" class="full-width">
+        <mat-form-field appearance="outline"
+                        class="full-width">
+
           <mat-label>Description</mat-label>
 
           <textarea matInput
                     formControlName="description"
-                    rows="3"
-                    placeholder="Enter task details">
+                    rows="4"
+                    maxlength="2000"
+                    placeholder="Describe your task">
           </textarea>
 
           @if (taskForm.controls.description.hasError('maxlength')) {
@@ -68,11 +93,13 @@
               Description cannot exceed 2000 characters.
             </mat-error>
           }
+
         </mat-form-field>
 
-        <div class="form-row">
+        <div class="form-grid">
 
           <mat-form-field appearance="outline">
+
             <mat-label>Status</mat-label>
 
             <mat-select formControlName="status">
@@ -82,50 +109,90 @@
                 </mat-option>
               }
             </mat-select>
+
           </mat-form-field>
 
           <mat-form-field appearance="outline">
+
             <mat-label>Priority</mat-label>
 
             <mat-select formControlName="priority">
               @for (priority of priorities; track priority) {
                 <mat-option [value]="priority">
-                  {{ priority }}
+                  {{ priority | titlecase }}
                 </mat-option>
               }
             </mat-select>
+
           </mat-form-field>
 
           <mat-form-field appearance="outline">
+
             <mat-label>Due date</mat-label>
 
             <input matInput
                    type="date"
                    formControlName="dueDate">
+
           </mat-form-field>
 
         </div>
+
+        <mat-form-field appearance="outline"
+                        class="full-width">
+
+          <mat-label>Project (optional)</mat-label>
+
+          <mat-select formControlName="projectId"
+                      [canSelectNullableOptions]="true">
+
+            <mat-option [value]="null">
+              Unassigned
+            </mat-option>
+
+            @for (project of projects(); track project.id) {
+              <mat-option [value]="project.id">
+                {{ project.name }}
+              </mat-option>
+            }
+
+          </mat-select>
+
+          @if (projectsLoading()) {
+            <mat-hint>Loading projects...</mat-hint>
+          } @else if (projects().length === 0 && !projectError()) {
+            <mat-hint>
+              Create a project on the Projects page to assign tasks.
+            </mat-hint>
+          }
+
+        </mat-form-field>
 
         <div class="form-actions">
 
           <button mat-flat-button
                   type="submit"
-                  [disabled]="saving()">
+                  [disabled]="saving()
+                    || taskForm.invalid
+                    || projectsLoading()
+                    || !!projectError()">
 
-            @if (saving()) {
-              Saving...
-            } @else {
-              {{ editingTaskId() === null ? 'Create Task' : 'Update Task' }}
-            }
+            {{ saving()
+              ? 'Saving...'
+              : editingTaskId() === null
+                ? 'Create Task'
+                : 'Update Task' }}
 
           </button>
 
-          <button mat-stroked-button
-                  type="button"
-                  (click)="resetForm()"
-                  [disabled]="saving()">
-            Cancel
-          </button>
+          @if (editingTaskId() !== null) {
+            <button mat-stroked-button
+                    type="button"
+                    [disabled]="saving()"
+                    (click)="resetForm()">
+              Cancel
+            </button>
+          }
 
         </div>
 
@@ -135,13 +202,13 @@
 
   </mat-card>
 
-  <mat-card class="tasks-card">
+  <mat-card class="table-card">
 
     <mat-card-header>
       <mat-card-title>My Tasks</mat-card-title>
 
       <mat-card-subtitle>
-        {{ tasks().length }} tasks
+        {{ tasks().length }} task(s)
       </mat-card-subtitle>
     </mat-card-header>
 
@@ -150,67 +217,103 @@
       @if (loading()) {
 
         <div class="loading-state" role="status">
-          <mat-spinner diameter="40"></mat-spinner>
+          <mat-spinner diameter="40"
+                       aria-label="Loading tasks">
+          </mat-spinner>
           <p>Loading tasks...</p>
         </div>
 
       } @else if (tasks().length === 0) {
 
         <div class="empty-state">
+          <mat-icon>assignment</mat-icon>
           <h3>No tasks yet</h3>
-          <p>Create your first task using the form above.</p>
+          <p>Create your first task to get started.</p>
         </div>
 
       } @else {
 
         <div class="table-container">
 
-          <table mat-table [dataSource]="tasks()"
-                 aria-label="Task list">
+          <table mat-table [dataSource]="tasks()">
 
             <ng-container matColumnDef="title">
+
               <th mat-header-cell *matHeaderCellDef>
                 Task
               </th>
 
               <td mat-cell *matCellDef="let task">
-                <div class="task-title">{{ task.title }}</div>
+
+                <div class="task-title">
+                  {{ task.title }}
+                </div>
 
                 @if (task.description) {
                   <div class="task-description">
                     {{ task.description }}
                   </div>
                 }
+
               </td>
+
+            </ng-container>
+
+            <ng-container matColumnDef="project">
+
+              <th mat-header-cell *matHeaderCellDef>
+                Project
+              </th>
+
+              <td mat-cell *matCellDef="let task">
+
+                <span class="project-label"
+                      [class.unassigned]="task.projectId === null">
+
+                  {{ task.projectName || 'Unassigned' }}
+
+                </span>
+
+              </td>
+
             </ng-container>
 
             <ng-container matColumnDef="status">
+
               <th mat-header-cell *matHeaderCellDef>
                 Status
               </th>
 
               <td mat-cell *matCellDef="let task">
+
                 <span class="status-badge"
                       [attr.data-status]="task.status">
                   {{ formatStatus(task.status) }}
                 </span>
+
               </td>
+
             </ng-container>
 
             <ng-container matColumnDef="priority">
+
               <th mat-header-cell *matHeaderCellDef>
                 Priority
               </th>
 
               <td mat-cell *matCellDef="let task">
+
                 <span class="priority-badge"
                       [attr.data-priority]="task.priority">
-                  {{ task.priority }}
+                  {{ task.priority | titlecase }}
                 </span>
+
               </td>
+
             </ng-container>
 
             <ng-container matColumnDef="dueDate">
+
               <th mat-header-cell *matHeaderCellDef>
                 Due Date
               </th>
@@ -218,29 +321,38 @@
               <td mat-cell *matCellDef="let task">
                 {{ task.dueDate || 'Not set' }}
               </td>
+
             </ng-container>
 
             <ng-container matColumnDef="actions">
+
               <th mat-header-cell *matHeaderCellDef>
                 Actions
               </th>
 
               <td mat-cell *matCellDef="let task">
 
-                <button mat-button
-                        (click)="editTask(task)"
-                        [disabled]="saving()">
-                  Edit
-                </button>
+                <div class="table-actions">
 
-                <button mat-button
-                        class="delete-button"
-                        (click)="deleteTask(task)"
-                        [disabled]="saving()">
-                  Delete
-                </button>
+                  <button mat-stroked-button
+                          type="button"
+                          [disabled]="saving()"
+                          (click)="editTask(task)">
+                    Edit
+                  </button>
+
+                  <button mat-stroked-button
+                          type="button"
+                          class="delete-button"
+                          [disabled]="saving()"
+                          (click)="deleteTask(task)">
+                    Delete
+                  </button>
+
+                </div>
 
               </td>
+
             </ng-container>
 
             <tr mat-header-row
@@ -248,7 +360,7 @@
             </tr>
 
             <tr mat-row
-                *matRowDef="let row; columns: displayedColumns;">
+                *matRowDef="let row; columns: displayedColumns">
             </tr>
 
           </table>

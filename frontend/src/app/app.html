@@ -1,13 +1,33 @@
 
 <header class="app-header">
+
   <div class="brand">
     <span class="brand-logo">T</span>
     <span>{{ title() }}</span>
   </div>
 
+  <nav class="app-nav" aria-label="Main navigation">
+
+    <a routerLink="/tasks"
+       routerLinkActive="active"
+       ariaCurrentWhenActive="page"
+       class="nav-link">
+      Tasks
+    </a>
+
+    <a routerLink="/projects"
+       routerLinkActive="active"
+       ariaCurrentWhenActive="page"
+       class="nav-link">
+      Projects
+    </a>
+
+  </nav>
+
   <span class="app-subtitle">
     Task & Project Management
   </span>
+
 </header>
 
 <main class="app-content">

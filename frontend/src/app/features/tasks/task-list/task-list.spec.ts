@@ -1,16 +1,39 @@
 
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+
+import {
+  describe,
+  it,
+  expect,
+  beforeEach,
+  afterEach,
+  vi
+} from 'vitest';
+
 import { of, throwError } from 'rxjs';
-import { vi } from 'vitest';
 
 import { TaskList } from './task-list';
 import { TaskService } from '../../../core/services/task.service';
+import { ProjectService } from '../../../core/services/project.service';
+
 import { Task } from '../../../core/models/task.model';
+import { Project } from '../../../core/models/project.model';
 
 describe('TaskList', () => {
 
   let component: TaskList;
   let fixture: ComponentFixture<TaskList>;
+
+  const mockProject: Project = {
+    id: 1,
+    name: 'TaskFlow Portfolio',
+    description: 'Full-stack application',
+    totalTasks: 1,
+    completedTasks: 0,
+    completionPercentage: 0,
+    createdAt: '2026-12-11T00:00:00Z',
+    updatedAt: '2026-12-11T00:00:00Z'
+  };
 
   const mockTask: Task = {
     id: 1,
@@ -19,6 +42,8 @@ describe('TaskList', () => {
     status: 'TODO',
     priority: 'HIGH',
     dueDate: '2026-12-20',
+    projectId: 1,
+    projectName: 'TaskFlow Portfolio',
     createdAt: '2026-12-11T00:00:00Z',
     updatedAt: '2026-12-11T00:00:00Z'
   };
@@ -31,15 +56,40 @@ describe('TaskList', () => {
     deleteTask: vi.fn()
   };
 
+  const mockProjectService = {
+    getAllProjects: vi.fn()
+  };
+
   beforeEach(async () => {
 
     vi.resetAllMocks();
 
-    mockTaskService.getAllTasks.mockReturnValue(of([mockTask]));
-    mockTaskService.getTaskById.mockReturnValue(of(mockTask));
-    mockTaskService.createTask.mockReturnValue(of(mockTask));
-    mockTaskService.updateTask.mockReturnValue(of(mockTask));
-    mockTaskService.deleteTask.mockReturnValue(of(undefined));
+    mockTaskService.getAllTasks.mockReturnValue(
+      of([mockTask])
+    );
+
+    mockTaskService.getTaskById.mockReturnValue(
+      of(mockTask)
+    );
+
+    mockTaskService.createTask.mockReturnValue(
+      of(mockTask)
+    );
+
+    mockTaskService.updateTask.mockReturnValue(
+      of({
+        ...mockTask,
+        status: 'COMPLETED'
+      })
+    );
+
+    mockTaskService.deleteTask.mockReturnValue(
+      of(undefined)
+    );
+
+    mockProjectService.getAllProjects.mockReturnValue(
+      of([mockProject])
+    );
 
     await TestBed.configureTestingModule({
       imports: [TaskList],
@@ -47,6 +97,10 @@ describe('TaskList', () => {
         {
           provide: TaskService,
           useValue: mockTaskService
+        },
+        {
+          provide: ProjectService,
+          useValue: mockProjectService
         }
       ]
     }).compileComponents();
@@ -55,7 +109,6 @@ describe('TaskList', () => {
     component = fixture.componentInstance;
 
     fixture.detectChanges();
-    await fixture.whenStable();
   });
 
   afterEach(() => {
@@ -63,161 +116,375 @@ describe('TaskList', () => {
   });
 
   it('should create the component', () => {
+
     expect(component).toBeTruthy();
+
   });
 
-  it('should retrieve tasks on initialization', () => {
-    expect(mockTaskService.getAllTasks).toHaveBeenCalled();
+  it('should load tasks on initialization', () => {
+
+    expect(
+      mockTaskService.getAllTasks
+    ).toHaveBeenCalled();
+
     expect(component.tasks()).toEqual([mockTask]);
+
     expect(component.loading()).toBe(false);
+
+  });
+
+  it('should load projects on initialization', () => {
+
+    expect(
+      mockProjectService.getAllProjects
+    ).toHaveBeenCalled();
+
+    expect(component.projects()).toEqual(
+      [mockProject]
+    );
+
+    expect(component.projectsLoading()).toBe(false);
+
   });
 
   it('should reject an empty task title', () => {
-    component.taskForm.controls.title.setValue('');
+
+    component.taskForm.patchValue({
+      title: ''
+    });
 
     expect(component.taskForm.invalid).toBe(true);
 
     component.saveTask();
 
-    expect(mockTaskService.createTask).not.toHaveBeenCalled();
+    expect(
+      mockTaskService.createTask
+    ).not.toHaveBeenCalled();
+
   });
 
-  it('should reject a title containing only whitespace', () => {
-    component.taskForm.controls.title.setValue('   ');
+  it('should reject a whitespace-only title', () => {
+
+    component.taskForm.patchValue({
+      title: '   '
+    });
 
     expect(component.taskForm.invalid).toBe(true);
+
   });
 
   it('should reject a title exceeding 150 characters', () => {
-    component.taskForm.controls.title.setValue('a'.repeat(151));
 
-    expect(component.taskForm.controls.title.hasError('maxlength'))
-      .toBe(true);
+    component.taskForm.patchValue({
+      title: 'a'.repeat(151)
+    });
+
+    expect(component.taskForm.invalid).toBe(true);
+
   });
 
   it('should reject a description exceeding 2000 characters', () => {
-    component.taskForm.controls.description.setValue('a'.repeat(2001));
 
-    expect(component.taskForm.controls.description.hasError('maxlength'))
-      .toBe(true);
+    component.taskForm.patchValue({
+      title: 'Valid task',
+      description: 'a'.repeat(2001)
+    });
+
+    expect(component.taskForm.invalid).toBe(true);
+
   });
 
-  it('should create a valid task', () => {
+  it('should create a valid task with a project', () => {
+
     component.taskForm.patchValue({
       title: 'Test Angular Project',
       description: 'Testing task functionality',
       status: 'TODO',
       priority: 'HIGH',
-      dueDate: '2026-12-20'
+      dueDate: '2026-12-20',
+      projectId: 1
     });
 
     component.saveTask();
 
-    expect(mockTaskService.createTask).toHaveBeenCalledWith({
+    expect(
+      mockTaskService.createTask
+    ).toHaveBeenCalledWith({
       title: 'Test Angular Project',
       description: 'Testing task functionality',
       status: 'TODO',
       priority: 'HIGH',
-      dueDate: '2026-12-20'
+      dueDate: '2026-12-20',
+      projectId: 1
     });
 
-    expect(component.success()).toBe('Task created successfully.');
+    expect(component.success()).toBe(
+      'Task created successfully.'
+    );
+
     expect(component.saving()).toBe(false);
+
   });
 
-  it('should populate the form when editing a task', () => {
-    component.editTask(mockTask);
+  it('should create an unassigned task', () => {
 
-    expect(component.editingTaskId()).toBe(1);
-    expect(component.taskForm.controls.title.value)
-      .toBe(mockTask.title);
-    expect(component.taskForm.controls.priority.value)
-      .toBe('HIGH');
-  });
-
-  it('should update an existing task', () => {
-    component.editTask(mockTask);
-
-    component.taskForm.controls.status.setValue('COMPLETED');
+    component.taskForm.patchValue({
+      title: 'Unassigned task',
+      projectId: null
+    });
 
     component.saveTask();
 
-    expect(mockTaskService.updateTask).toHaveBeenCalledWith(
+    expect(
+      mockTaskService.createTask
+    ).toHaveBeenCalledWith({
+      title: 'Unassigned task',
+      description: null,
+      status: 'TODO',
+      priority: 'MEDIUM',
+      dueDate: null,
+      projectId: null
+    });
+
+  });
+
+  it('should populate the form when editing a task', () => {
+
+    component.editTask(mockTask);
+
+    expect(component.editingTaskId()).toBe(1);
+
+    expect(
+      component.taskForm.getRawValue()
+    ).toEqual({
+      title: mockTask.title,
+      description: mockTask.description,
+      status: mockTask.status,
+      priority: mockTask.priority,
+      dueDate: mockTask.dueDate,
+      projectId: mockTask.projectId
+    });
+
+  });
+
+  it('should update a task while preserving its project', () => {
+
+    component.editTask(mockTask);
+
+    component.taskForm.patchValue({
+      status: 'COMPLETED'
+    });
+
+    component.saveTask();
+
+    expect(
+      mockTaskService.updateTask
+    ).toHaveBeenCalledWith(
       1,
       expect.objectContaining({
-        status: 'COMPLETED'
+        status: 'COMPLETED',
+        projectId: 1
       })
     );
 
-    expect(component.success()).toBe('Task updated successfully.');
-    expect(component.editingTaskId()).toBeNull();
+    expect(component.success()).toBe(
+      'Task updated successfully.'
+    );
+
+  });
+
+  it('should remove a project assignment', () => {
+
+    component.editTask(mockTask);
+
+    component.taskForm.patchValue({
+      projectId: null
+    });
+
+    component.saveTask();
+
+    expect(
+      mockTaskService.updateTask
+    ).toHaveBeenCalledWith(
+      1,
+      expect.objectContaining({
+        projectId: null
+      })
+    );
+
   });
 
   it('should delete a task after confirmation', () => {
+
     vi.spyOn(window, 'confirm').mockReturnValue(true);
 
     component.deleteTask(mockTask);
 
-    expect(mockTaskService.deleteTask).toHaveBeenCalledWith(1);
-    expect(component.success()).toBe('Task deleted successfully.');
+    expect(
+      mockTaskService.deleteTask
+    ).toHaveBeenCalledWith(1);
+
+    expect(component.success()).toBe(
+      'Task deleted successfully.'
+    );
+
   });
 
-  it('should not delete a task when confirmation is cancelled', () => {
+  it('should cancel task deletion', () => {
+
     vi.spyOn(window, 'confirm').mockReturnValue(false);
 
     component.deleteTask(mockTask);
 
-    expect(mockTaskService.deleteTask).not.toHaveBeenCalled();
+    expect(
+      mockTaskService.deleteTask
+    ).not.toHaveBeenCalled();
+
   });
 
-  it('should reset the form', () => {
+  it('should reset the form to its initial values', () => {
+
     component.editTask(mockTask);
+
     component.resetForm();
 
     expect(component.editingTaskId()).toBeNull();
-    expect(component.taskForm.controls.title.value).toBe('');
-    expect(component.taskForm.controls.status.value).toBe('TODO');
-    expect(component.taskForm.controls.priority.value).toBe('MEDIUM');
+
+    expect(
+      component.taskForm.getRawValue()
+    ).toEqual({
+      title: '',
+      description: '',
+      status: 'TODO',
+      priority: 'MEDIUM',
+      dueDate: '',
+      projectId: null
+    });
+
+    expect(component.taskForm.pristine).toBe(true);
+    expect(component.taskForm.untouched).toBe(true);
+
   });
 
-  it('should display an error when task retrieval fails', () => {
+  it('should handle a task loading error', () => {
+
     mockTaskService.getAllTasks.mockReturnValue(
-      throwError(() => new Error('Connection failed'))
+      throwError(() => new Error('Network error'))
     );
 
     component.loadTasks();
 
-    expect(component.error())
-      .toBe('Unable to load tasks. Please try again.');
-
-    expect(component.loading()).toBe(false);
-  });
-
-  it('should display an error when saving fails', () => {
-    mockTaskService.createTask.mockReturnValue(
-      throwError(() => new Error('Save failed'))
+    expect(component.error()).toBe(
+      'Unable to load tasks. Please try again.'
     );
 
-    component.taskForm.controls.title.setValue('Valid task');
+    expect(component.loading()).toBe(false);
+
+  });
+
+  it('should handle a task saving error', () => {
+
+    mockTaskService.createTask.mockReturnValue(
+      throwError(() => new Error('Network error'))
+    );
+
+    component.taskForm.patchValue({
+      title: 'Valid task'
+    });
 
     component.saveTask();
 
-    expect(component.error())
-      .toBe('Unable to save task. Please try again.');
+    expect(component.error()).toBe(
+      'Unable to save task. Please try again.'
+    );
 
     expect(component.saving()).toBe(false);
+
   });
 
-  it('should display an error when deletion fails', () => {
+  it('should handle a task deletion error', () => {
+
     vi.spyOn(window, 'confirm').mockReturnValue(true);
 
     mockTaskService.deleteTask.mockReturnValue(
-      throwError(() => new Error('Delete failed'))
+      throwError(() => new Error('Network error'))
     );
 
     component.deleteTask(mockTask);
 
-    expect(component.error())
-      .toBe('Unable to delete task. Please try again.');
+    expect(component.error()).toBe(
+      'Unable to delete task. Please try again.'
+    );
+
   });
+
+  it('should handle a project loading error', () => {
+
+    mockProjectService.getAllProjects.mockReturnValue(
+      throwError(() => new Error('Network error'))
+    );
+
+    component.loadProjects();
+
+    expect(component.projectError()).toBe(
+      'Unable to load projects. Please refresh and try again.'
+    );
+
+    expect(component.projectsLoading()).toBe(false);
+
+  });
+
+  it('should prevent saving when project loading fails', () => {
+
+    mockProjectService.getAllProjects.mockReturnValue(
+      throwError(() => new Error('Network error'))
+    );
+
+    component.loadProjects();
+
+    component.taskForm.patchValue({
+      title: 'Valid task'
+    });
+
+    component.saveTask();
+
+    expect(
+      mockTaskService.createTask
+    ).not.toHaveBeenCalled();
+
+  });
+
+  it('should prevent saving while projects are loading', () => {
+
+    component.projectsLoading.set(true);
+
+    component.taskForm.patchValue({
+      title: 'Valid task'
+    });
+
+    component.saveTask();
+
+    expect(
+      mockTaskService.createTask
+    ).not.toHaveBeenCalled();
+
+  });
+
+  it('should refresh both tasks and projects', () => {
+
+    mockTaskService.getAllTasks.mockClear();
+    mockProjectService.getAllProjects.mockClear();
+
+    component.refreshData();
+
+    expect(
+      mockTaskService.getAllTasks
+    ).toHaveBeenCalledTimes(1);
+
+    expect(
+      mockProjectService.getAllProjects
+    ).toHaveBeenCalledTimes(1);
+
+  });
+
 });

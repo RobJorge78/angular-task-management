@@ -1,9 +1,18 @@
 
-import { Component, OnInit, inject, signal } from '@angular/core';
+import {
+  Component,
+  OnInit,
+  ViewChild,
+  inject,
+  signal
+} from '@angular/core';
+
 import { CommonModule } from '@angular/common';
+
 import {
   ReactiveFormsModule,
   FormBuilder,
+  FormGroupDirective,
   Validators
 } from '@angular/forms';
 
@@ -23,7 +32,10 @@ import {
   TaskPriority
 } from '../../../core/models/task.model';
 
+import { Project } from '../../../core/models/project.model';
+
 import { TaskService } from '../../../core/services/task.service';
+import { ProjectService } from '../../../core/services/project.service';
 
 @Component({
   selector: 'app-task-list',
@@ -46,13 +58,23 @@ import { TaskService } from '../../../core/services/task.service';
 export class TaskList implements OnInit {
 
   private readonly taskService = inject(TaskService);
+  private readonly projectService = inject(ProjectService);
   private readonly fb = inject(FormBuilder);
 
+  @ViewChild(FormGroupDirective)
+  private formDirective?: FormGroupDirective;
+
   readonly tasks = signal<Task[]>([]);
+  readonly projects = signal<Project[]>([]);
+
   readonly loading = signal(false);
   readonly saving = signal(false);
   readonly error = signal('');
   readonly success = signal('');
+
+  readonly projectsLoading = signal(false);
+  readonly projectError = signal('');
+
   readonly editingTaskId = signal<number | null>(null);
 
   readonly statuses: TaskStatus[] = [
@@ -69,6 +91,7 @@ export class TaskList implements OnInit {
 
   readonly displayedColumns = [
     'title',
+    'project',
     'status',
     'priority',
     'dueDate',
@@ -76,39 +99,86 @@ export class TaskList implements OnInit {
   ];
 
   readonly taskForm = this.fb.nonNullable.group({
-    title: ['', [
-      Validators.required,
-      Validators.maxLength(150),
-      Validators.pattern(/\S/)
-    ]],
-    description: ['', Validators.maxLength(2000)],
-    status: ['TODO' as TaskStatus, Validators.required],
-    priority: ['MEDIUM' as TaskPriority, Validators.required],
-    dueDate: ['']
+    title: [
+      '',
+      [
+        Validators.required,
+        Validators.maxLength(150),
+        Validators.pattern(/\S/)
+      ]
+    ],
+    description: [
+      '',
+      Validators.maxLength(2000)
+    ],
+    status: [
+      'TODO' as TaskStatus,
+      Validators.required
+    ],
+    priority: [
+      'MEDIUM' as TaskPriority,
+      Validators.required
+    ],
+    dueDate: [''],
+    projectId: this.fb.control<number | null>(null)
   });
 
   ngOnInit(): void {
     this.loadTasks();
+    this.loadProjects();
   }
 
   loadTasks(): void {
+
     this.loading.set(true);
     this.error.set('');
 
     this.taskService.getAllTasks().subscribe({
-      next: (tasks) => {
+      next: tasks => {
         this.tasks.set(tasks);
         this.loading.set(false);
       },
       error: () => {
-        this.error.set('Unable to load tasks. Please try again.');
+        this.error.set(
+          'Unable to load tasks. Please try again.'
+        );
         this.loading.set(false);
       }
     });
   }
 
+  loadProjects(): void {
+
+    this.projectsLoading.set(true);
+    this.projectError.set('');
+
+    this.projectService.getAllProjects().subscribe({
+      next: projects => {
+        this.projects.set(projects);
+        this.projectsLoading.set(false);
+      },
+      error: () => {
+        this.projectError.set(
+          'Unable to load projects. Please refresh and try again.'
+        );
+        this.projectsLoading.set(false);
+      }
+    });
+  }
+
+  refreshData(): void {
+    this.loadTasks();
+    this.loadProjects();
+  }
+
   saveTask(): void {
-    if (this.taskForm.invalid || this.saving()) {
+
+    if (
+      this.taskForm.invalid ||
+      this.saving() ||
+      this.projectsLoading() ||
+      this.projectError()
+    ) {
       this.taskForm.markAllAsTouched();
       return;
     }
@@ -124,19 +194,21 @@ export class TaskList implements OnInit {
       description: formValue.description.trim() || null,
       status: formValue.status,
       priority: formValue.priority,
-      dueDate: formValue.dueDate || null
+      dueDate: formValue.dueDate || null,
+      projectId: formValue.projectId
     };
 
-    const taskId = this.editingTaskId();
+    const editingId = this.editingTaskId();
 
-    const operation = taskId === null
+    const operation = editingId === null
       ? this.taskService.createTask(request)
-      : this.taskService.updateTask(taskId, request);
+      : this.taskService.updateTask(editingId, request);
 
     operation.subscribe({
       next: () => {
+
         this.success.set(
-          taskId === null
+          editingId === null
             ? 'Task created successfully.'
             : 'Task updated successfully.'
         );
@@ -146,14 +218,18 @@ export class TaskList implements OnInit {
         this.loadTasks();
       },
       error: () => {
-        this.error.set('Unable to save task. Please try again.');
+        this.error.set(
+          'Unable to save task. Please try again.'
+        );
         this.saving.set(false);
       }
     });
   }
 
   editTask(task: Task): void {
+
     this.editingTaskId.set(task.id);
+
     this.error.set('');
     this.success.set('');
 
@@ -162,12 +238,18 @@ export class TaskList implements OnInit {
       description: task.description ?? '',
       status: task.status,
       priority: task.priority,
-      dueDate: task.dueDate ?? ''
+      dueDate: task.dueDate ?? '',
+      projectId: task.projectId
     });
   }
 
   deleteTask(task: Task): void {
-    if (!window.confirm(`Delete "${task.title}"?`)) {
+
+    const confirmed = window.confirm(
+      `Delete "${task.title}"?`
+    );
+
+    if (!confirmed) {
       return;
     }
 
@@ -176,7 +258,10 @@ export class TaskList implements OnInit {
 
     this.taskService.deleteTask(task.id).subscribe({
       next: () => {
-        this.success.set('Task deleted successfully.');
+
+        this.success.set(
+          'Task deleted successfully.'
+        );
 
         if (this.editingTaskId() === task.id) {
           this.resetForm();
@@ -185,21 +270,31 @@ export class TaskList implements OnInit {
         this.loadTasks();
       },
       error: () => {
-        this.error.set('Unable to delete task. Please try again.');
+        this.error.set(
+          'Unable to delete task. Please try again.'
+        );
       }
     });
   }
 
   resetForm(): void {
+
     this.editingTaskId.set(null);
 
-    this.taskForm.reset({
+    const initialValues = {
       title: '',
       description: '',
-      status: 'TODO',
-      priority: 'MEDIUM',
-      dueDate: ''
-    });
+      status: 'TODO' as TaskStatus,
+      priority: 'MEDIUM' as TaskPriority,
+      dueDate: '',
+      projectId: null
+    };
+
+    if (this.formDirective) {
+      this.formDirective.resetForm(initialValues);
+    } else {
+      this.taskForm.reset(initialValues);
+    }
   }
 
   formatStatus(status: TaskStatus): string {
@@ -210,6 +305,8 @@ export class TaskList implements OnInit {
         return 'In Progress';
       case 'COMPLETED':
         return 'Completed';
+      default:
+        return status;
     }
   }
 }

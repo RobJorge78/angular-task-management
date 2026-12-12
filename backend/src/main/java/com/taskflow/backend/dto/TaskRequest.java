@@ -3,9 +3,12 @@ package com.taskflow.backend.dto;
 
 import com.taskflow.backend.entity.TaskStatus;
 import com.taskflow.backend.entity.TaskPriority;
+
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
+import jakarta.validation.constraints.Positive;
+
 import java.time.LocalDate;
 
 public record TaskRequest(
@@ -23,7 +26,10 @@ public record TaskRequest(
     @NotNull(message = "Priority is required")
     TaskPriority priority,
 
-    LocalDate dueDate
+    LocalDate dueDate,
+
+    @Positive(message = "Project ID must be positive")
+    Long projectId
 
 ) {
 }

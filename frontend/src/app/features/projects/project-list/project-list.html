@@ -1,0 +1,246 @@
+
+<div class="project-page">
+
+  <div class="page-header">
+    <div>
+      <h1>Project Management</h1>
+      <p>Organize your tasks and track project progress.</p>
+    </div>
+
+    <button mat-stroked-button
+            type="button"
+            (click)="loadProjects()"
+            [disabled]="loading()">
+      <mat-icon>refresh</mat-icon>
+      Refresh Projects
+    </button>
+  </div>
+
+  @if (error()) {
+    <div class="message error-message" role="alert">
+      {{ error() }}
+    </div>
+  }
+
+  @if (success()) {
+    <div class="message success-message" role="status">
+      {{ success() }}
+    </div>
+  }
+
+  <mat-card class="form-card">
+
+    <mat-card-header>
+      <mat-card-title>
+        {{ editingProjectId() === null
+          ? 'Create New Project'
+          : 'Edit Project' }}
+      </mat-card-title>
+
+      <mat-card-subtitle>
+        Enter your project information below.
+      </mat-card-subtitle>
+    </mat-card-header>
+
+    <mat-card-content>
+
+      <form [formGroup]="projectForm"
+            (ngSubmit)="saveProject()">
+
+        <mat-form-field appearance="outline"
+                        class="full-width">
+
+          <mat-label>Project name</mat-label>
+
+          <input matInput
+                 formControlName="name"
+                 maxlength="150"
+                 placeholder="Enter project name">
+
+          @if (projectForm.controls.name.hasError('required')
+            || projectForm.controls.name.hasError('pattern')) {
+            <mat-error>Project name is required.</mat-error>
+          }
+
+          @if (projectForm.controls.name.hasError('maxlength')) {
+            <mat-error>
+              Project name cannot exceed 150 characters.
+            </mat-error>
+          }
+
+        </mat-form-field>
+
+        <mat-form-field appearance="outline"
+                        class="full-width">
+
+          <mat-label>Description</mat-label>
+
+          <textarea matInput
+                    formControlName="description"
+                    rows="4"
+                    maxlength="2000"
+                    placeholder="Describe your project">
+          </textarea>
+
+          @if (projectForm.controls.description.hasError('maxlength')) {
+            <mat-error>
+              Description cannot exceed 2000 characters.
+            </mat-error>
+          }
+
+        </mat-form-field>
+
+        <div class="form-actions">
+
+          <button mat-flat-button
+                  type="submit"
+                  [disabled]="saving() || projectForm.invalid">
+
+            {{ saving()
+              ? 'Saving...'
+              : editingProjectId() === null
+                ? 'Create Project'
+                : 'Update Project' }}
+
+          </button>
+
+          @if (editingProjectId() !== null) {
+            <button mat-stroked-button
+                    type="button"
+                    [disabled]="saving()"
+                    (click)="resetForm()">
+              Cancel
+            </button>
+          }
+
+        </div>
+
+      </form>
+
+    </mat-card-content>
+
+  </mat-card>
+
+  <section class="projects-section">
+
+    <div class="section-header">
+      <h2>My Projects</h2>
+      <p>{{ projects().length }} project(s)</p>
+    </div>
+
+    @if (loading()) {
+
+      <div class="loading-state" role="status">
+        <mat-spinner diameter="40"
+                     aria-label="Loading projects">
+        </mat-spinner>
+        <p>Loading projects...</p>
+      </div>
+
+    } @else if (projects().length === 0) {
+
+      <div class="empty-state">
+        <mat-icon>folder_open</mat-icon>
+        <h3>No projects yet</h3>
+        <p>Create your first project to get started.</p>
+      </div>
+
+    } @else {
+
+      <div class="project-grid">
+
+        @for (project of projects(); track project.id) {
+
+          <mat-card class="project-card">
+
+            <mat-card-header>
+              <mat-card-title>
+                {{ project.name }}
+              </mat-card-title>
+
+              <mat-card-subtitle>
+                {{ project.description || 'No description provided.' }}
+              </mat-card-subtitle>
+            </mat-card-header>
+
+            <mat-card-content>
+
+              <div class="progress-section">
+
+                <div class="progress-header">
+                  <span>Project completion</span>
+
+                  <strong>
+                    {{ project.completionPercentage
+                       | number:'1.0-1' }}%
+                  </strong>
+                </div>
+
+                <mat-progress-bar
+                  mode="determinate"
+                  [value]="project.completionPercentage"
+                  [attr.aria-label]="project.name + ' completion'">
+                </mat-progress-bar>
+
+                <p class="progress-caption">
+                  {{ project.completedTasks }} of
+                  {{ project.totalTasks }} tasks completed
+                </p>
+
+              </div>
+
+              <div class="project-stats">
+
+                <div class="stat">
+                  <strong>{{ project.totalTasks }}</strong>
+                  <span>Total Tasks</span>
+                </div>
+
+                <div class="stat completed">
+                  <strong>{{ project.completedTasks }}</strong>
+                  <span>Completed</span>
+                </div>
+
+                <div class="stat remaining">
+                  <strong>
+                    {{ project.totalTasks - project.completedTasks }}
+                  </strong>
+                  <span>Remaining</span>
+                </div>
+
+              </div>
+
+            </mat-card-content>
+
+            <mat-card-actions align="end">
+
+              <button mat-stroked-button
+                      type="button"
+                      [disabled]="saving()"
+                      (click)="editProject(project)">
+                <mat-icon>edit</mat-icon>
+                Edit
+              </button>
+
+              <button mat-stroked-button
+                      type="button"
+                      class="delete-button"
+                      [disabled]="saving()"
+                      (click)="deleteProject(project)">
+                <mat-icon>delete</mat-icon>
+                Delete
+              </button>
+
+            </mat-card-actions>
+
+          </mat-card>
+
+        }
+
+      </div>
+
+    }
+
+  </section>
+
+</div>

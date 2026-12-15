@@ -1,0 +1,75 @@
+
+<div class="auth-page">
+  <mat-card class="auth-card">
+
+    <mat-card-header>
+      <mat-card-title>Welcome to TaskFlow</mat-card-title>
+      <mat-card-subtitle>
+        Log in to manage your tasks and projects
+      </mat-card-subtitle>
+    </mat-card-header>
+
+    <mat-card-content>
+
+      <form [formGroup]="loginForm" (ngSubmit)="login()">
+
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>Email</mat-label>
+
+          <input
+            matInput
+            type="email"
+            formControlName="email"
+            autocomplete="email"
+          />
+
+          <mat-error>
+            Enter a valid email address.
+          </mat-error>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>Password</mat-label>
+
+          <input
+            matInput
+            type="password"
+            formControlName="password"
+            autocomplete="current-password"
+          />
+
+          <mat-error>
+            Enter a valid password.
+          </mat-error>
+        </mat-form-field>
+
+        @if (error()) {
+          <div class="error-message" role="alert">
+            {{ error() }}
+          </div>
+        }
+
+        <button
+          mat-flat-button
+          type="submit"
+          class="full-width login-button"
+          [disabled]="loginForm.invalid || loading()"
+        >
+          @if (loading()) {
+            Logging in...
+          } @else {
+            Log in
+          }
+        </button>
+
+      </form>
+
+      <p class="auth-footer">
+        Don't have an account?
+        <a routerLink="/register">Register here</a>
+      </p>
+
+    </mat-card-content>
+
+  </mat-card>
+</div>

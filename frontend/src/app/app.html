@@ -1,32 +1,49 @@
 
 <header class="app-header">
 
-  <div class="brand">
-    <span class="brand-logo">T</span>
-    <span>{{ title() }}</span>
-  </div>
+  <a class="brand" routerLink="/">
+    TaskFlow
+  </a>
 
-  <nav class="app-nav" aria-label="Main navigation">
+  @if (isAuthenticated()) {
 
-    <a routerLink="/tasks"
-       routerLinkActive="active"
-       ariaCurrentWhenActive="page"
-       class="nav-link">
-      Tasks
-    </a>
+    <nav class="nav-links">
+      <a routerLink="/tasks" routerLinkActive="active">
+        Tasks
+      </a>
 
-    <a routerLink="/projects"
-       routerLinkActive="active"
-       ariaCurrentWhenActive="page"
-       class="nav-link">
-      Projects
-    </a>
+      <a routerLink="/projects" routerLinkActive="active">
+        Projects
+      </a>
+    </nav>
 
-  </nav>
+    <div class="user-section">
 
-  <span class="app-subtitle">
-    Task & Project Management
-  </span>
+      <span class="user-name">
+        {{ user()?.fullName }}
+      </span>
+
+      <button mat-stroked-button (click)="logout()">
+        Log out
+      </button>
+
+    </div>
+
+  } @else {
+
+    <nav class="nav-links">
+
+      <a routerLink="/login" routerLinkActive="active">
+        Log in
+      </a>
+
+      <a routerLink="/register" routerLinkActive="active">
+        Register
+      </a>
+
+    </nav>
+
+  }
 
 </header>
 

@@ -12,6 +12,7 @@ import {
   provideHttpClientTesting
 } from '@angular/common/http/testing';
 
+import { Router } from '@angular/router';
 import { vi } from 'vitest';
 
 import { authInterceptor } from './auth.interceptor';
@@ -25,12 +26,19 @@ describe('AuthInterceptor', () => {
   const apiUrl = 'http://localhost:8080/api';
 
   const authServiceMock = {
-    getToken: vi.fn()
+    getToken: vi.fn(),
+    logout: vi.fn()
+  };
+
+  const routerMock = {
+    navigate: vi.fn()
   };
 
   beforeEach(() => {
 
-    authServiceMock.getToken.mockReset();
+    vi.resetAllMocks();
+
+    routerMock.navigate.mockResolvedValue(true);
 
     TestBed.configureTestingModule({
       providers: [
@@ -41,6 +49,10 @@ describe('AuthInterceptor', () => {
         {
           provide: AuthService,
           useValue: authServiceMock
+        },
+        {
+          provide: Router,
+          useValue: routerMock
         }
       ]
     });
@@ -137,5 +149,70 @@ describe('AuthInterceptor', () => {
       .toBe(false);
 
     req.flush([]);
+  });
+
+  it('should logout and redirect when a protected request returns 401', () => {
+
+    authServiceMock.getToken.mockReturnValue('expired-token');
+
+    http.get(`${apiUrl}/tasks`).subscribe({
+      error: error => {
+        expect(error.status).toBe(401);
+      }
+    });
+
+    const req = httpMock.expectOne(`${apiUrl}/tasks`);
+
+    req.flush({}, {
+      status: 401,
+      statusText: 'Unauthorized'
+    });
+
+    expect(authServiceMock.logout).toHaveBeenCalledTimes(1);
+
+    expect(routerMock.navigate)
+      .toHaveBeenCalledWith(['/login']);
+  });
+
+  it('should not logout when login returns 401', () => {
+
+    http.post(`${apiUrl}/auth/login`, {}).subscribe({
+      error: error => {
+        expect(error.status).toBe(401);
+      }
+    });
+
+    const req = httpMock.expectOne(`${apiUrl}/auth/login`);
+
+    req.flush({}, {
+      status: 401,
+      statusText: 'Unauthorized'
+    });
+
+    expect(authServiceMock.logout).not.toHaveBeenCalled();
+
+    expect(routerMock.navigate).not.toHaveBeenCalled();
+  });
+
+  it('should not logout when a protected request returns 403', () => {
+
+    authServiceMock.getToken.mockReturnValue('test-token');
+
+    http.get(`${apiUrl}/tasks`).subscribe({
+      error: error => {
+        expect(error.status).toBe(403);
+      }
+    });
+
+    const req = httpMock.expectOne(`${apiUrl}/tasks`);
+
+    req.flush({}, {
+      status: 403,
+      statusText: 'Forbidden'
+    });
+
+    expect(authServiceMock.logout).not.toHaveBeenCalled();
+
+    expect(routerMock.navigate).not.toHaveBeenCalled();
   });
 });

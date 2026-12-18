@@ -99,6 +99,10 @@ public class SecurityConfig {
                     "/api/admin/summary"
                 ).hasRole("ADMIN")
                 .requestMatchers(
+                    HttpMethod.GET,
+                    "/api/dashboard/summary"
+                ).hasAnyRole("USER", "ADMIN")
+                .requestMatchers(
                     "/api/tasks",
                     "/api/tasks/**",
                     "/api/projects",

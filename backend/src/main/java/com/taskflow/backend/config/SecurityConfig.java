@@ -1,4 +1,3 @@
-
 package com.taskflow.backend.config;
 
 import com.taskflow.backend.service.CustomUserDetailsService;
@@ -12,6 +11,7 @@ import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.ProviderManager;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
 
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
@@ -26,6 +26,7 @@ import org.springframework.http.HttpMethod;
 
 @Configuration
 @EnableWebSecurity
+@EnableMethodSecurity
 public class SecurityConfig {
 
     @Bean
@@ -93,6 +94,10 @@ public class SecurityConfig {
                     "/api/auth/register",
                     "/api/auth/login"
                 ).permitAll()
+                .requestMatchers(
+                    HttpMethod.GET,
+                    "/api/admin/summary"
+                ).hasRole("ADMIN")
                 .requestMatchers(
                     "/api/tasks",
                     "/api/tasks/**",

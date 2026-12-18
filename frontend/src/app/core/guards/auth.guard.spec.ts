@@ -75,7 +75,7 @@ describe('Authentication guards', () => {
     expect(result).toBe(true);
   });
 
-  it('should redirect authenticated users to tasks', () => {
+  it('should redirect authenticated users to dashboard', () => {
 
     authServiceMock.getToken.mockReturnValue('test-token');
 
@@ -84,7 +84,7 @@ describe('Authentication guards', () => {
     );
 
     expect(result).toEqual(
-      router.createUrlTree(['/tasks'])
+      router.createUrlTree(['/dashboard'])
     );
   });
 });

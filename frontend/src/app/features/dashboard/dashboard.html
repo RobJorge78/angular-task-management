@@ -1,0 +1,253 @@
+<section class="dashboard-page">
+
+  <div class="page-heading">
+    <div>
+      <h1>Dashboard</h1>
+      <p>Monitor your tasks, projects and overall progress.</p>
+    </div>
+
+    <button
+      mat-stroked-button
+      (click)="loadSummary()"
+      [disabled]="loading()">
+      <mat-icon>refresh</mat-icon>
+      Refresh
+    </button>
+  </div>
+
+  @if (loading()) {
+
+    <div class="loading-state" role="status">
+      <mat-spinner
+        diameter="40"
+        aria-label="Loading dashboard">
+      </mat-spinner>
+      <p>Loading dashboard...</p>
+    </div>
+
+  } @else if (error()) {
+
+    <mat-card class="dashboard-card error-state">
+      <mat-card-content>
+        <p role="alert">{{ error() }}</p>
+        <button mat-stroked-button (click)="loadSummary()">
+          Try again
+        </button>
+      </mat-card-content>
+    </mat-card>
+
+  } @else if (summary(); as data) {
+
+    <div class="statistics-grid">
+
+      <mat-card class="dashboard-card statistic-card">
+        <mat-card-content>
+          <mat-icon class="blue">assignment</mat-icon>
+          <p>Total tasks</p>
+          <strong>{{ data.totalTasks }}</strong>
+        </mat-card-content>
+      </mat-card>
+
+      <mat-card class="dashboard-card statistic-card">
+        <mat-card-content>
+          <mat-icon class="green">check_circle</mat-icon>
+          <p>Completed</p>
+          <strong>{{ data.completedTasks }}</strong>
+        </mat-card-content>
+      </mat-card>
+
+      <mat-card class="dashboard-card statistic-card">
+        <mat-card-content>
+          <mat-icon class="amber">pending_actions</mat-icon>
+          <p>Outstanding</p>
+          <strong>{{ data.outstandingTasks }}</strong>
+        </mat-card-content>
+      </mat-card>
+
+      <mat-card class="dashboard-card statistic-card">
+        <mat-card-content>
+          <mat-icon class="red">schedule</mat-icon>
+          <p>Overdue</p>
+          <strong>{{ data.overdueTasks }}</strong>
+        </mat-card-content>
+      </mat-card>
+
+    </div>
+
+    <mat-card class="dashboard-card">
+      <mat-card-content>
+        <div class="section-heading">
+          <h2>Overall completion</h2>
+          <strong class="green">
+            {{ data.completionPercentage | number:'1.0-1' }}%
+          </strong>
+        </div>
+
+        <mat-progress-bar
+          mode="determinate"
+          [value]="data.completionPercentage"
+          aria-label="Overall task completion">
+        </mat-progress-bar>
+
+        <p class="muted">
+          {{ data.completedTasks }} of {{ data.totalTasks }} tasks completed
+        </p>
+      </mat-card-content>
+    </mat-card>
+
+    <div class="distribution-grid">
+
+      <mat-card class="dashboard-card">
+        <mat-card-content>
+
+          <h2>Task status</h2>
+
+          <div class="distribution-row">
+            <div class="distribution-label">
+              <span>To do</span>
+              <strong>{{ data.todoTasks }}</strong>
+            </div>
+            <mat-progress-bar
+              mode="determinate"
+              [value]="percentage(data.todoTasks, data.totalTasks)"
+              aria-label="To do task percentage">
+            </mat-progress-bar>
+          </div>
+
+          <div class="distribution-row">
+            <div class="distribution-label">
+              <span>In progress</span>
+              <strong>{{ data.inProgressTasks }}</strong>
+            </div>
+            <mat-progress-bar
+              mode="determinate"
+              [value]="percentage(data.inProgressTasks, data.totalTasks)"
+              aria-label="In progress task percentage">
+            </mat-progress-bar>
+          </div>
+
+          <div class="distribution-row">
+            <div class="distribution-label">
+              <span>Completed</span>
+              <strong>{{ data.completedTasks }}</strong>
+            </div>
+            <mat-progress-bar
+              mode="determinate"
+              [value]="percentage(data.completedTasks, data.totalTasks)"
+              aria-label="Completed task percentage">
+            </mat-progress-bar>
+          </div>
+
+        </mat-card-content>
+      </mat-card>
+
+      <mat-card class="dashboard-card">
+        <mat-card-content>
+
+          <h2>Task priority</h2>
+
+          <div class="distribution-row">
+            <div class="distribution-label">
+              <span class="green">Low</span>
+              <strong>{{ data.lowPriorityTasks }}</strong>
+            </div>
+            <mat-progress-bar
+              mode="determinate"
+              [value]="percentage(data.lowPriorityTasks, data.totalTasks)"
+              aria-label="Low priority task percentage">
+            </mat-progress-bar>
+          </div>
+
+          <div class="distribution-row">
+            <div class="distribution-label">
+              <span class="amber">Medium</span>
+              <strong>{{ data.mediumPriorityTasks }}</strong>
+            </div>
+            <mat-progress-bar
+              mode="determinate"
+              [value]="percentage(data.mediumPriorityTasks, data.totalTasks)"
+              aria-label="Medium priority task percentage">
+            </mat-progress-bar>
+          </div>
+
+          <div class="distribution-row">
+            <div class="distribution-label">
+              <span class="red">High</span>
+              <strong>{{ data.highPriorityTasks }}</strong>
+            </div>
+            <mat-progress-bar
+              mode="determinate"
+              [value]="percentage(data.highPriorityTasks, data.totalTasks)"
+              aria-label="High priority task percentage">
+            </mat-progress-bar>
+          </div>
+
+        </mat-card-content>
+      </mat-card>
+
+    </div>
+
+    <mat-card class="dashboard-card">
+      <mat-card-content>
+
+        <div class="section-heading">
+          <h2>Project progress ({{ data.totalProjects }})</h2>
+          <a mat-stroked-button routerLink="/projects">
+            View projects
+          </a>
+        </div>
+
+        @for (project of data.projects; track project.id) {
+
+          <div class="project-row">
+
+            <div class="distribution-label">
+              <strong>{{ project.name }}</strong>
+              <span>
+                {{ project.completionPercentage | number:'1.0-1' }}%
+              </span>
+            </div>
+
+            <mat-progress-bar
+              mode="determinate"
+              [value]="project.completionPercentage"
+              [attr.aria-label]="project.name + ' completion'">
+            </mat-progress-bar>
+
+            <p class="muted">
+              {{ project.completedTasks }} of {{ project.totalTasks }} tasks completed
+            </p>
+
+          </div>
+
+        } @empty {
+
+          <div class="empty-state">
+            <mat-icon>folder_open</mat-icon>
+            <p>No projects yet.</p>
+            <a mat-button routerLink="/projects">
+              Create a project
+            </a>
+          </div>
+
+        }
+
+      </mat-card-content>
+    </mat-card>
+
+    @if (data.totalTasks === 0) {
+      <mat-card class="dashboard-card">
+        <mat-card-content class="empty-state">
+          <mat-icon>assignment</mat-icon>
+          <h2>No tasks yet</h2>
+          <p>Create your first task to start tracking progress.</p>
+          <a mat-flat-button routerLink="/tasks">
+            Create a task
+          </a>
+        </mat-card-content>
+      </mat-card>
+    }
+
+  }
+
+</section>

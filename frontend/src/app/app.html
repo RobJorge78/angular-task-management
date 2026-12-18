@@ -1,4 +1,3 @@
-
 <header class="app-header">
 
   <a class="brand" routerLink="/">
@@ -7,14 +6,29 @@
 
   @if (isAuthenticated()) {
 
-    <nav class="nav-links">
-      <a routerLink="/tasks" routerLinkActive="active">
+    <nav class="nav-links" aria-label="Main navigation">
+
+      <a
+        routerLink="/dashboard"
+        routerLinkActive="active"
+        ariaCurrentWhenActive="page">
+        Dashboard
+      </a>
+
+      <a
+        routerLink="/tasks"
+        routerLinkActive="active"
+        ariaCurrentWhenActive="page">
         Tasks
       </a>
 
-      <a routerLink="/projects" routerLinkActive="active">
+      <a
+        routerLink="/projects"
+        routerLinkActive="active"
+        ariaCurrentWhenActive="page">
         Projects
       </a>
+
     </nav>
 
     <div class="user-section">
@@ -31,13 +45,19 @@
 
   } @else {
 
-    <nav class="nav-links">
+    <nav class="nav-links" aria-label="Account navigation">
 
-      <a routerLink="/login" routerLinkActive="active">
+      <a
+        routerLink="/login"
+        routerLinkActive="active"
+        ariaCurrentWhenActive="page">
         Log in
       </a>
 
-      <a routerLink="/register" routerLinkActive="active">
+      <a
+        routerLink="/register"
+        routerLinkActive="active"
+        ariaCurrentWhenActive="page">
         Register
       </a>
 

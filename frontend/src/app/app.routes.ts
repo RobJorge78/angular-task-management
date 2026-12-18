@@ -1,4 +1,3 @@
-
 import { Routes } from '@angular/router';
 
 import { TaskList } from './features/tasks/task-list/task-list';
@@ -14,7 +13,7 @@ import {
 export const routes: Routes = [
   {
     path: '',
-    redirectTo: 'tasks',
+    redirectTo: 'dashboard',
     pathMatch: 'full'
   },
   {
@@ -28,6 +27,13 @@ export const routes: Routes = [
     canActivate: [guestGuard]
   },
   {
+    path: 'dashboard',
+    loadComponent: () =>
+      import('./features/dashboard/dashboard')
+        .then(module => module.Dashboard),
+    canActivate: [authGuard]
+  },
+  {
     path: 'tasks',
     component: TaskList,
     canActivate: [authGuard]
@@ -39,6 +45,6 @@ export const routes: Routes = [
   },
   {
     path: '**',
-    redirectTo: 'tasks'
+    redirectTo: 'dashboard'
   }
 ];

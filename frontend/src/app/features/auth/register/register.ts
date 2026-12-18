@@ -109,7 +109,7 @@ export class Register {
     }).subscribe({
       next: () => {
         this.loading.set(false);
-        void this.router.navigate(['/tasks']);
+        void this.router.navigate(['/dashboard']);
       },
       error: (response) => {
         this.loading.set(false);

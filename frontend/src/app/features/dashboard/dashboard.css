@@ -1,0 +1,188 @@
+:host {
+  display: block;
+  color: #e2e8f0;
+}
+
+.dashboard-page {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.page-heading,
+.section-heading,
+.distribution-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.page-heading {
+  flex-wrap: wrap;
+}
+
+h1 {
+  margin: 0 0 8px;
+  font-size: 30px;
+  font-weight: 700;
+}
+
+h2 {
+  margin: 0 0 16px;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.section-heading {
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+
+.section-heading h2 {
+  margin: 0;
+}
+
+.page-heading p,
+.muted {
+  color: #94a3b8;
+}
+
+.page-heading p {
+  margin: 0;
+}
+
+.statistics-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.distribution-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.dashboard-card {
+  background-color: #1e293b;
+  color: #e2e8f0;
+  border: 1px solid #334155;
+  border-radius: 12px;
+}
+
+.dashboard-card mat-card-content {
+  padding: 24px;
+}
+
+.statistic-card p {
+  color: #94a3b8;
+  margin: 12px 0 8px;
+}
+
+.statistic-card strong {
+  display: block;
+  font-size: 32px;
+  font-weight: 700;
+}
+
+.statistic-card mat-icon {
+  font-size: 28px;
+  width: 28px;
+  height: 28px;
+}
+
+.blue {
+  color: #60a5fa;
+}
+
+.green {
+  color: #4ade80;
+}
+
+.amber {
+  color: #fbbf24;
+}
+
+.red {
+  color: #f87171;
+}
+
+.distribution-row {
+  margin-top: 20px;
+}
+
+.distribution-label {
+  margin-bottom: 10px;
+}
+
+.distribution-label strong {
+  overflow-wrap: anywhere;
+}
+
+mat-progress-bar {
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.muted {
+  font-size: 14px;
+  margin: 12px 0 0;
+}
+
+.project-row {
+  padding: 20px 0;
+  border-bottom: 1px solid #334155;
+}
+
+.project-row:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.loading-state,
+.empty-state,
+.error-state {
+  text-align: center;
+  padding: 32px 16px;
+}
+
+.loading-state mat-spinner {
+  margin: 0 auto;
+}
+
+.empty-state mat-icon {
+  color: #94a3b8;
+  width: 40px;
+  height: 40px;
+  font-size: 40px;
+}
+
+.error-state p {
+  color: #f87171;
+}
+
+@media (max-width: 1000px) {
+  .statistics-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .statistics-grid,
+  .distribution-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .dashboard-card mat-card-content {
+    padding: 16px;
+  }
+
+  h1 {
+    font-size: 26px;
+  }
+
+  .dashboard-page {
+    gap: 16px;
+  }
+}

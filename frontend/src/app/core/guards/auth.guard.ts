@@ -22,7 +22,7 @@ export const guestGuard: CanActivateFn = () => {
   const router = inject(Router);
 
   if (authService.getToken()) {
-    return router.createUrlTree(['/tasks']);
+    return router.createUrlTree(['/dashboard']);
   }
 
   return true;

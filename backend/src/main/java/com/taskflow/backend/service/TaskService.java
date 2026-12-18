@@ -1,10 +1,10 @@
-
 package com.taskflow.backend.service;
 
 import com.taskflow.backend.dto.TaskRequest;
 import com.taskflow.backend.dto.TaskResponse;
 import com.taskflow.backend.entity.Task;
 import com.taskflow.backend.entity.Project;
+import com.taskflow.backend.entity.User;
 import com.taskflow.backend.exception.ResourceNotFoundException;
 import com.taskflow.backend.mapper.TaskMapper;
 import com.taskflow.backend.repository.TaskRepository;
@@ -23,35 +23,51 @@ public class TaskService {
     private final TaskRepository taskRepository;
     private final ProjectRepository projectRepository;
     private final TaskMapper taskMapper;
+    private final CurrentUserService currentUserService;
 
     public TaskService(
             TaskRepository taskRepository,
             ProjectRepository projectRepository,
-            TaskMapper taskMapper) {
+            TaskMapper taskMapper,
+            CurrentUserService currentUserService) {
 
         this.taskRepository = taskRepository;
         this.projectRepository = projectRepository;
         this.taskMapper = taskMapper;
+        this.currentUserService = currentUserService;
     }
 
     public List<TaskResponse> getAllTasks() {
+
+        Long ownerId = currentUserService.getCurrentUserId();
+
         return taskRepository
-                .findAll(Sort.by(Sort.Direction.DESC, "createdAt"))
+                .findAllByOwner_Id(
+                        ownerId,
+                        Sort.by(Sort.Direction.DESC, "createdAt")
+                )
                 .stream()
                 .map(taskMapper::toResponse)
                 .toList();
     }
 
     public TaskResponse getTaskById(Long id) {
-        return taskMapper.toResponse(findTask(id));
+
+        Long ownerId = currentUserService.getCurrentUserId();
+
+        return taskMapper.toResponse(findTask(id, ownerId));
     }
 
     @Transactional
     public TaskResponse createTask(TaskRequest request) {
 
+        User owner = currentUserService.getCurrentUser();
+
         Task task = taskMapper.toEntity(request);
 
-        assignProject(task, request.projectId());
+        task.setOwner(owner);
+
+        assignProject(task, request.projectId(), owner.getId());
 
         Task savedTask = taskRepository.saveAndFlush(task);
 
@@ -63,11 +79,13 @@ public class TaskService {
             Long id,
             TaskRequest request) {
 
-        Task task = findTask(id);
+        Long ownerId = currentUserService.getCurrentUserId();
+
+        Task task = findTask(id, ownerId);
 
         taskMapper.updateEntity(task, request);
 
-        assignProject(task, request.projectId());
+        assignProject(task, request.projectId(), ownerId);
 
         Task updatedTask = taskRepository.saveAndFlush(task);
 
@@ -76,26 +94,34 @@ public class TaskService {
 
     @Transactional
     public void deleteTask(Long id) {
-        Task task = findTask(id);
+
+        Long ownerId = currentUserService.getCurrentUserId();
+
+        Task task = findTask(id, ownerId);
 
         taskRepository.delete(task);
     }
 
-    private Task findTask(Long id) {
-        return taskRepository.findById(id)
+    private Task findTask(Long id, Long ownerId) {
+
+        return taskRepository.findByIdAndOwner_Id(id, ownerId)
                 .orElseThrow(() -> new ResourceNotFoundException(
                         "Task not found with ID: " + id
                 ));
     }
 
-    private void assignProject(Task task, Long projectId) {
+    private void assignProject(
+            Task task,
+            Long projectId,
+            Long ownerId) {
 
         if (projectId == null) {
             task.setProject(null);
             return;
         }
 
-        Project project = projectRepository.findById(projectId)
+        Project project = projectRepository
+                .findByIdAndOwner_Id(projectId, ownerId)
                 .orElseThrow(() -> new ResourceNotFoundException(
                         "Project not found with ID: " + projectId
                 ));

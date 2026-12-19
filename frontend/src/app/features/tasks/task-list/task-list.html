@@ -50,7 +50,8 @@
 
     <mat-card-content>
 
-      <form [formGroup]="taskForm"
+      <form #taskFormDirective="ngForm"
+            [formGroup]="taskForm"
             (ngSubmit)="saveTask()">
 
         <mat-form-field appearance="outline"
@@ -208,11 +209,103 @@
       <mat-card-title>My Tasks</mat-card-title>
 
       <mat-card-subtitle>
-        {{ tasks().length }} task(s)
+        {{ totalElements() }} task(s)
       </mat-card-subtitle>
     </mat-card-header>
 
     <mat-card-content>
+
+      <form class="task-filters"
+            [formGroup]="filterForm"
+            (ngSubmit)="applyFilters()"
+            aria-label="Task filters">
+
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>Search tasks</mat-label>
+          <input matInput
+                 formControlName="search"
+                 maxlength="200"
+                 placeholder="Search title or description">
+          <mat-icon matPrefix>search</mat-icon>
+          @if (filterForm.controls.search.hasError('maxlength')) {
+            <mat-error>Search cannot exceed 200 characters.</mat-error>
+          }
+        </mat-form-field>
+
+        <div class="filter-grid">
+
+          <mat-form-field appearance="outline">
+            <mat-label>Filter by status</mat-label>
+            <mat-select formControlName="status">
+              <mat-option value="">All statuses</mat-option>
+              @for (status of statuses; track status) {
+                <mat-option [value]="status">
+                  {{ formatStatus(status) }}
+                </mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+
+          <mat-form-field appearance="outline">
+            <mat-label>Filter by priority</mat-label>
+            <mat-select formControlName="priority">
+              <mat-option value="">All priorities</mat-option>
+              @for (priority of priorities; track priority) {
+                <mat-option [value]="priority">
+                  {{ priority | titlecase }}
+                </mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+
+          <mat-form-field appearance="outline">
+            <mat-label>Filter by project</mat-label>
+            <mat-select formControlName="project">
+              <mat-option value="all">All projects</mat-option>
+              <mat-option value="unassigned">Unassigned</mat-option>
+              @for (project of projects(); track project.id) {
+                <mat-option [value]="project.id">
+                  {{ project.name }}
+                </mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+
+          <mat-form-field appearance="outline">
+            <mat-label>Sort by</mat-label>
+            <mat-select formControlName="sortBy">
+              <mat-option value="createdAt">Creation date</mat-option>
+              <mat-option value="updatedAt">Last updated</mat-option>
+              <mat-option value="title">Title</mat-option>
+              <mat-option value="dueDate">Due date</mat-option>
+            </mat-select>
+          </mat-form-field>
+
+          <mat-form-field appearance="outline">
+            <mat-label>Sort direction</mat-label>
+            <mat-select formControlName="direction">
+              <mat-option value="asc">Ascending</mat-option>
+              <mat-option value="desc">Descending</mat-option>
+            </mat-select>
+          </mat-form-field>
+
+        </div>
+
+        <div class="filter-actions">
+          <button mat-flat-button
+                  type="submit"
+                  [disabled]="filterForm.invalid">
+            Apply filters
+          </button>
+
+          <button mat-stroked-button
+                  type="button"
+                  (click)="clearFilters()">
+            Clear filters
+          </button>
+        </div>
+
+      </form>
 
       @if (loading()) {
 
@@ -223,12 +316,26 @@
           <p>Loading tasks...</p>
         </div>
 
+      } @else if (loadFailed()) {
+
+        <div class="empty-state">
+          <mat-icon>error_outline</mat-icon>
+          <h3>Tasks unavailable</h3>
+          <p>Use Refresh Tasks to try again.</p>
+        </div>
+
       } @else if (tasks().length === 0) {
 
         <div class="empty-state">
           <mat-icon>assignment</mat-icon>
-          <h3>No tasks yet</h3>
-          <p>Create your first task to get started.</p>
+
+          @if (hasActiveFilters()) {
+            <h3>No matching tasks</h3>
+            <p>Try changing or clearing your filters.</p>
+          } @else {
+            <h3>No tasks yet</h3>
+            <p>Create your first task to get started.</p>
+          }
         </div>
 
       } @else {
@@ -367,6 +474,19 @@
 
         </div>
 
+      }
+
+      @if (totalElements() > 0 && !loadFailed()) {
+        <mat-paginator
+          [length]="totalElements()"
+          [pageIndex]="pageIndex()"
+          [pageSize]="pageSize()"
+          [pageSizeOptions]="[5, 10, 25, 50]"
+          [showFirstLastButtons]="true"
+          [disabled]="loading()"
+          (page)="onPageChange($event)"
+          aria-label="Task pagination">
+        </mat-paginator>
       }
 
     </mat-card-content>

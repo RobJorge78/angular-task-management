@@ -4,7 +4,9 @@ import {
   OnInit,
   ViewChild,
   inject,
-  signal
+  signal,
+  computed,
+  DestroyRef
 } from '@angular/core';
 
 import { CommonModule } from '@angular/common';
@@ -24,12 +26,18 @@ import { MatSelectModule } from '@angular/material/select';
 import { MatTableModule } from '@angular/material/table';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatIconModule } from '@angular/material/icon';
+import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { of, Subscription, switchMap } from 'rxjs';
 
 import {
   Task,
   TaskRequest,
   TaskStatus,
-  TaskPriority
+  TaskPriority,
+  TaskSearchQuery,
+  TaskSortBy,
+  TaskSortDirection
 } from '../../../core/models/task.model';
 
 import { Project } from '../../../core/models/project.model';
@@ -50,7 +58,8 @@ import { ProjectService } from '../../../core/services/project.service';
     MatSelectModule,
     MatTableModule,
     MatProgressSpinnerModule,
-    MatIconModule
+    MatIconModule,
+    MatPaginatorModule
   ],
   templateUrl: './task-list.html',
   styleUrl: './task-list.css'
@@ -61,7 +70,10 @@ export class TaskList implements OnInit {
   private readonly projectService = inject(ProjectService);
   private readonly fb = inject(FormBuilder);
 
-  @ViewChild(FormGroupDirective)
+  private readonly destroyRef = inject(DestroyRef);
+  private taskSearchSubscription?: Subscription;
+
+  @ViewChild('taskFormDirective')
   private formDirective?: FormGroupDirective;
 
   readonly tasks = signal<Task[]>([]);
@@ -74,6 +86,38 @@ export class TaskList implements OnInit {
 
   readonly projectsLoading = signal(false);
   readonly projectError = signal('');
+
+  readonly pageIndex = signal(0);
+  readonly pageSize = signal(10);
+  readonly totalElements = signal(0);
+  readonly loadFailed = signal(false);
+
+  private readonly activeFilters =
+    signal<Omit<TaskSearchQuery, 'page' | 'size'>>({
+      sortBy: 'createdAt',
+      direction: 'desc'
+    });
+
+  readonly hasActiveFilters = computed(() => {
+    const filters = this.activeFilters();
+
+    return !!(
+      filters.search ||
+      filters.status ||
+      filters.priority ||
+      filters.projectId !== undefined ||
+      filters.unassigned
+    );
+  });
+
+  readonly filterForm = this.fb.nonNullable.group({
+    search: ['', Validators.maxLength(200)],
+    status: this.fb.nonNullable.control<TaskStatus | ''>(''),
+    priority: this.fb.nonNullable.control<TaskPriority | ''>(''),
+    project: this.fb.nonNullable.control<number | 'all' | 'unassigned'>('all'),
+    sortBy: this.fb.nonNullable.control<TaskSortBy>('createdAt'),
+    direction: this.fb.nonNullable.control<TaskSortDirection>('desc')
+  });
 
   readonly editingTaskId = signal<number | null>(null);
 
@@ -130,21 +174,108 @@ export class TaskList implements OnInit {
 
   loadTasks(): void {
 
+    this.taskSearchSubscription?.unsubscribe();
+
     this.loading.set(true);
+    this.loadFailed.set(false);
     this.error.set('');
 
-    this.taskService.getAllTasks().subscribe({
-      next: tasks => {
-        this.tasks.set(tasks);
-        this.loading.set(false);
-      },
-      error: () => {
-        this.error.set(
-          'Unable to load tasks. Please try again.'
-        );
-        this.loading.set(false);
-      }
+    const query: TaskSearchQuery = {
+      ...this.activeFilters(),
+      page: this.pageIndex(),
+      size: this.pageSize()
+    };
+
+    this.taskSearchSubscription = this.taskService
+      .searchTasks(query)
+      .pipe(
+        switchMap(result => {
+
+          // Return to the last available page after data changes.
+          if (query.page > 0 && query.page >= result.totalPages) {
+            return this.taskService.searchTasks({
+              ...query,
+              page: Math.max(0, result.totalPages - 1)
+            });
+          }
+
+          return of(result);
+        }),
+        takeUntilDestroyed(this.destroyRef)
+      )
+      .subscribe({
+        next: result => {
+          this.tasks.set(result.content);
+          this.pageIndex.set(result.page);
+          this.pageSize.set(result.size);
+          this.totalElements.set(result.totalElements);
+          this.loading.set(false);
+        },
+        error: () => {
+          this.tasks.set([]);
+          this.totalElements.set(0);
+          this.loadFailed.set(true);
+          this.error.set(
+            'Unable to load tasks. Please try again.'
+          );
+          this.loading.set(false);
+        }
+      });
+  }
+
+  applyFilters(): void {
+
+    if (this.filterForm.invalid) {
+      this.filterForm.markAllAsTouched();
+      return;
+    }
+
+    const filters = this.filterForm.getRawValue();
+
+    this.activeFilters.set({
+      search: filters.search.trim() || undefined,
+      status: filters.status || undefined,
+      priority: filters.priority || undefined,
+      projectId: typeof filters.project === 'number'
+        ? filters.project
+        : undefined,
+      unassigned: filters.project === 'unassigned',
+      sortBy: filters.sortBy,
+      direction: filters.direction
     });
+
+    this.pageIndex.set(0);
+    this.loadTasks();
+  }
+
+  clearFilters(): void {
+
+    this.filterForm.reset({
+      search: '',
+      status: '',
+      priority: '',
+      project: 'all',
+      sortBy: 'createdAt',
+      direction: 'desc'
+    });
+
+    this.activeFilters.set({
+      sortBy: 'createdAt',
+      direction: 'desc'
+    });
+
+    this.pageIndex.set(0);
+    this.loadTasks();
+  }
+
+  onPageChange(event: PageEvent): void {
+
+    const sizeChanged = event.pageSize !== this.pageSize();
+
+    this.pageIndex.set(sizeChanged ? 0 : event.pageIndex);
+    this.pageSize.set(event.pageSize);
+
+    this.loadTasks();
   }
 
   loadProjects(): void {
@@ -152,7 +283,9 @@ export class TaskList implements OnInit {
     this.projectsLoading.set(true);
     this.projectError.set('');
 
-    this.projectService.getAllProjects().subscribe({
+    this.projectService.getAllProjects()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
       next: projects => {
         this.projects.set(projects);
         this.projectsLoading.set(false);
@@ -204,7 +337,9 @@ export class TaskList implements OnInit {
       ? this.taskService.createTask(request)
       : this.taskService.updateTask(editingId, request);
 
-    operation.subscribe({
+    operation
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
       next: () => {
 
         this.success.set(
@@ -256,7 +391,9 @@ export class TaskList implements OnInit {
     this.error.set('');
     this.success.set('');
 
-    this.taskService.deleteTask(task.id).subscribe({
+    this.taskService.deleteTask(task.id)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
       next: () => {
 
         this.success.set(

@@ -279,3 +279,40 @@ tr.mat-mdc-row:hover {
     padding: 8px 16px 20px;
   }
 }
+
+.task-filters {
+  padding: 12px 0 24px;
+  margin-bottom: 20px;
+  border-bottom: 1px solid #334155;
+}
+
+.filter-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px 16px;
+}
+
+.filter-grid mat-form-field {
+  width: 100%;
+}
+
+.filter-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 8px;
+}
+
+mat-paginator {
+  background: transparent;
+  color: #e2e8f0;
+  margin-top: 16px;
+  border-top: 1px solid #334155;
+}
+
+@media (max-width: 768px) {
+  .filter-grid {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+}

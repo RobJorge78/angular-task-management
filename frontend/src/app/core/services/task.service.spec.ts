@@ -22,7 +22,8 @@ import { TaskService } from './task.service';
 
 import {
   Task,
-  TaskRequest
+  TaskRequest,
+  TaskPage
 } from '../models/task.model';
 
 describe('TaskService', () => {
@@ -68,6 +69,131 @@ describe('TaskService', () => {
 
   afterEach(() => {
     httpTesting.verify();
+  });
+
+  it('should retrieve a paginated task response', () => {
+
+    const page: TaskPage = {
+      content: [mockTask],
+      page: 0,
+      size: 10,
+      totalElements: 1,
+      totalPages: 1
+    };
+
+    service.searchTasks({
+      page: 0,
+      size: 10,
+      sortBy: 'createdAt',
+      direction: 'desc'
+    }).subscribe(result => {
+      expect(result).toEqual(page);
+    });
+
+    const request = httpTesting.expectOne(
+      req => req.url === `${apiUrl}/search`
+    );
+
+    expect(request.request.method).toBe('GET');
+    expect(request.request.params.get('page')).toBe('0');
+    expect(request.request.params.get('size')).toBe('10');
+    expect(request.request.params.get('sortBy')).toBe('createdAt');
+    expect(request.request.params.get('direction')).toBe('desc');
+    expect(request.request.params.has('search')).toBe(false);
+    expect(request.request.params.has('status')).toBe(false);
+    expect(request.request.params.has('priority')).toBe(false);
+    expect(request.request.params.has('projectId')).toBe(false);
+
+    request.flush(page);
+  });
+
+  it('should send search filters and sorting parameters', () => {
+
+    service.searchTasks({
+      search: '  Angular & Java  ',
+      status: 'TODO',
+      priority: 'HIGH',
+      projectId: 1,
+      page: 2,
+      size: 5,
+      sortBy: 'title',
+      direction: 'asc'
+    }).subscribe();
+
+    const request = httpTesting.expectOne(
+      req => req.url === `${apiUrl}/search`
+    );
+
+    const params = request.request.params;
+
+    expect(params.get('search')).toBe('Angular & Java');
+    expect(params.get('status')).toBe('TODO');
+    expect(params.get('priority')).toBe('HIGH');
+    expect(params.get('projectId')).toBe('1');
+    expect(params.get('page')).toBe('2');
+    expect(params.get('size')).toBe('5');
+    expect(params.get('sortBy')).toBe('title');
+    expect(params.get('direction')).toBe('asc');
+
+    request.flush({
+      content: [],
+      page: 2,
+      size: 5,
+      totalElements: 0,
+      totalPages: 0
+    });
+  });
+
+  it('should request only unassigned tasks', () => {
+
+    service.searchTasks({
+      unassigned: true,
+      page: 0,
+      size: 10,
+      sortBy: 'dueDate',
+      direction: 'asc'
+    }).subscribe();
+
+    const request = httpTesting.expectOne(
+      req => req.url === `${apiUrl}/search`
+    );
+
+    expect(request.request.params.get('unassigned')).toBe('true');
+    expect(request.request.params.has('projectId')).toBe(false);
+
+    request.flush({
+      content: [],
+      page: 0,
+      size: 10,
+      totalElements: 0,
+      totalPages: 0
+    });
+  });
+
+  it('should propagate a search validation error', () => {
+
+    service.searchTasks({
+      page: -1,
+      size: 10,
+      sortBy: 'createdAt',
+      direction: 'desc'
+    }).subscribe({
+      next: () => {
+        throw new Error('Expected a 400 error');
+      },
+      error: error => {
+        expect(error.status).toBe(400);
+      }
+    });
+
+    const request = httpTesting.expectOne(
+      req => req.url === `${apiUrl}/search`
+    );
+
+    request.flush(
+      { message: 'Invalid page' },
+      { status: 400, statusText: 'Bad Request' }
+    );
   });
 
   it('should create the service', () => {

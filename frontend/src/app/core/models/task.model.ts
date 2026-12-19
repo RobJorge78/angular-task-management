@@ -26,3 +26,28 @@ export interface TaskRequest {
   dueDate: string | null;
   projectId: number | null;
 }
+
+export type TaskSortBy =
+  'title' | 'createdAt' | 'updatedAt' | 'dueDate';
+
+export type TaskSortDirection = 'asc' | 'desc';
+
+export interface TaskSearchQuery {
+  search?: string;
+  status?: TaskStatus;
+  priority?: TaskPriority;
+  projectId?: number;
+  unassigned?: boolean;
+  sortBy: TaskSortBy;
+  direction: TaskSortDirection;
+  page: number;
+  size: number;
+}
+
+export interface TaskPage {
+  content: Task[];
+  page: number;
+  size: number;
+  totalElements: number;
+  totalPages: number;
+}

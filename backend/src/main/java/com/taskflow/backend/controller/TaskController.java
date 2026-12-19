@@ -2,6 +2,9 @@ package com.taskflow.backend.controller;
 
 import com.taskflow.backend.dto.TaskRequest;
 import com.taskflow.backend.dto.TaskResponse;
+import com.taskflow.backend.dto.TaskPageResponse;
+import com.taskflow.backend.entity.TaskStatus;
+import com.taskflow.backend.entity.TaskPriority;
 import com.taskflow.backend.service.TaskService;
 
 import jakarta.validation.Valid;
@@ -26,6 +29,48 @@ public class TaskController {
     @GetMapping
     public ResponseEntity<List<TaskResponse>> getAllTasks() {
         return ResponseEntity.ok(taskService.getAllTasks());
+    }
+
+    @GetMapping("/search")
+    public ResponseEntity<TaskPageResponse> searchTasks(
+            @RequestParam(name = "search", required = false)
+            String search,
+
+            @RequestParam(name = "status", required = false)
+            TaskStatus status,
+
+            @RequestParam(name = "priority", required = false)
+            TaskPriority priority,
+
+            @RequestParam(name = "projectId", required = false)
+            Long projectId,
+
+            @RequestParam(name = "unassigned", defaultValue = "false")
+            boolean unassigned,
+
+            @RequestParam(name = "sortBy", defaultValue = "createdAt")
+            String sortBy,
+
+            @RequestParam(name = "direction", defaultValue = "desc")
+            String direction,
+
+            @RequestParam(name = "page", defaultValue = "0")
+            int page,
+
+            @RequestParam(name = "size", defaultValue = "10")
+            int size) {
+
+        return ResponseEntity.ok(taskService.searchTasks(
+                search,
+                status,
+                priority,
+                projectId,
+                unassigned,
+                sortBy,
+                direction,
+                page,
+                size
+        ));
     }
 
     @GetMapping("/{id}")

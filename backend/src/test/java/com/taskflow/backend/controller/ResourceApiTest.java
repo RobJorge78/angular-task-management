@@ -1,5 +1,7 @@
 package com.taskflow.backend.controller;
 
+import com.taskflow.backend.integration.PostgreSQLTestSupport;
+
 import com.taskflow.backend.dto.*;
 import com.taskflow.backend.entity.TaskStatus;
 import com.taskflow.backend.entity.TaskPriority;
@@ -30,7 +32,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @SpringBootTest
-class ResourceApiTest {
+class ResourceApiTest extends PostgreSQLTestSupport {
 
     @Autowired
     private WebApplicationContext context;
@@ -370,3 +372,4 @@ class ResourceApiTest {
         verifyNoInteractions(projectService);
     }
 }
+

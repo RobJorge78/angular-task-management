@@ -1,5 +1,7 @@
 package com.taskflow.backend.config;
 
+import com.taskflow.backend.integration.PostgreSQLTestSupport;
+
 import com.taskflow.backend.dto.DashboardSummaryResponse;
 import com.taskflow.backend.dto.ProjectResponse;
 import com.taskflow.backend.entity.User;
@@ -34,7 +36,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @SpringBootTest
-class DashboardSecurityTest {
+class DashboardSecurityTest extends PostgreSQLTestSupport {
 
     @Autowired
     private WebApplicationContext context;
@@ -281,3 +283,4 @@ class DashboardSecurityTest {
         verifyNoInteractions(taskRepository, projectService);
     }
 }
+

@@ -1,5 +1,7 @@
 package com.taskflow.backend.config;
 
+import com.taskflow.backend.integration.PostgreSQLTestSupport;
+
 import com.taskflow.backend.entity.User;
 import com.taskflow.backend.entity.Role;
 import com.taskflow.backend.repository.UserRepository;
@@ -34,7 +36,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @SpringBootTest
-class AdminSecurityTest {
+class AdminSecurityTest extends PostgreSQLTestSupport {
 
     @Autowired
     private WebApplicationContext context;
@@ -219,3 +221,4 @@ class AdminSecurityTest {
         );
     }
 }
+

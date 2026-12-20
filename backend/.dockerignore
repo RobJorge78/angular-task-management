@@ -1,0 +1,8 @@
+target/
+src/test/
+.git/
+.idea/
+.vscode/
+.env
+.env.*
+*.log

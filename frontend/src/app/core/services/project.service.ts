@@ -16,7 +16,7 @@ export class ProjectService {
   private readonly http = inject(HttpClient);
 
   private readonly apiUrl =
-    'http://localhost:8080/api/projects';
+    '/api/projects';
 
   getAllProjects(): Observable<Project[]> {
     return this.http.get<Project[]>(this.apiUrl);

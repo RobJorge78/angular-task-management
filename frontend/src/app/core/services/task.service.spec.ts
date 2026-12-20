@@ -31,7 +31,7 @@ describe('TaskService', () => {
   let service: TaskService;
   let httpTesting: HttpTestingController;
 
-  const apiUrl = 'http://localhost:8080/api/tasks';
+  const apiUrl = '/api/tasks';
 
   const mockRequest: TaskRequest = {
     title: 'Test Angular Project',

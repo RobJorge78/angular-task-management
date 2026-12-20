@@ -23,7 +23,7 @@ describe('AuthInterceptor', () => {
   let http: HttpClient;
   let httpMock: HttpTestingController;
 
-  const apiUrl = 'http://localhost:8080/api';
+  const apiUrl = '/api';
 
   const authServiceMock = {
     getToken: vi.fn(),
@@ -147,6 +147,34 @@ describe('AuthInterceptor', () => {
 
     expect(req.request.headers.has('Authorization'))
       .toBe(false);
+
+    req.flush([]);
+  });
+
+  it('should not attach JWT to protocol-relative external URLs', () => {
+
+    authServiceMock.getToken.mockReturnValue('test-token');
+
+    const externalUrl = '//example.com/api/tasks';
+
+    http.get(externalUrl).subscribe();
+
+    const req = httpMock.expectOne(externalUrl);
+
+    expect(req.request.headers.has('Authorization')).toBe(false);
+
+    req.flush([]);
+  });
+
+  it('should not attach JWT to similar non-API paths', () => {
+
+    authServiceMock.getToken.mockReturnValue('test-token');
+
+    http.get('/apiary/tasks').subscribe();
+
+    const req = httpMock.expectOne('/apiary/tasks');
+
+    expect(req.request.headers.has('Authorization')).toBe(false);
 
     req.flush([]);
   });

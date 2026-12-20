@@ -16,7 +16,7 @@ describe('AuthService', () => {
   let service: AuthService;
   let httpMock: HttpTestingController;
 
-  const apiUrl = 'http://localhost:8080/api/auth';
+  const apiUrl = '/api/auth';
 
   const mockResponse: AuthResponse = {
     accessToken: 'test-jwt-token',

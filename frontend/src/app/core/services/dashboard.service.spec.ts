@@ -11,7 +11,7 @@ describe('DashboardService', () => {
   let service: DashboardService;
   let httpMock: HttpTestingController;
 
-  const apiUrl = 'http://localhost:8080/api/dashboard/summary';
+  const apiUrl = '/api/dashboard/summary';
 
   const summary: DashboardSummary = {
     totalTasks: 10,

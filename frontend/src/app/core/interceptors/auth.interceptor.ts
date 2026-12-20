@@ -13,7 +13,7 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
   const authService = inject(AuthService);
   const router = inject(Router);
 
-  const apiUrl = 'http://localhost:8080/api/';
+  const apiUrl = '/api/';
 
   if (
     !req.url.startsWith(apiUrl) ||

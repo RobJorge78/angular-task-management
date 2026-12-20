@@ -30,7 +30,7 @@ describe('ProjectService', () => {
   let service: ProjectService;
   let httpTesting: HttpTestingController;
 
-  const apiUrl = 'http://localhost:8080/api/projects';
+  const apiUrl = '/api/projects';
 
   const mockRequest: ProjectRequest = {
     name: 'TaskFlow Portfolio',

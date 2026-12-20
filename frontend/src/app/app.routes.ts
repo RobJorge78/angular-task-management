@@ -1,14 +1,5 @@
-import { Routes } from '@angular/router';
-
-import { TaskList } from './features/tasks/task-list/task-list';
-import { ProjectList } from './features/projects/project-list/project-list';
-import { Login } from './features/auth/login/login';
-import { Register } from './features/auth/register/register';
-
-import {
-  authGuard,
-  guestGuard
-} from './core/guards/auth.guard';
+﻿import { Routes } from '@angular/router';
+import { authGuard, guestGuard } from './core/guards/auth.guard';
 
 export const routes: Routes = [
   {
@@ -18,29 +9,32 @@ export const routes: Routes = [
   },
   {
     path: 'login',
-    component: Login,
+    loadComponent: () =>
+      import('./features/auth/login/login').then(m => m.Login),
     canActivate: [guestGuard]
   },
   {
     path: 'register',
-    component: Register,
+    loadComponent: () =>
+      import('./features/auth/register/register').then(m => m.Register),
     canActivate: [guestGuard]
   },
   {
     path: 'dashboard',
     loadComponent: () =>
-      import('./features/dashboard/dashboard')
-        .then(module => module.Dashboard),
+      import('./features/dashboard/dashboard').then(m => m.Dashboard),
     canActivate: [authGuard]
   },
   {
     path: 'tasks',
-    component: TaskList,
+    loadComponent: () =>
+      import('./features/tasks/task-list/task-list').then(m => m.TaskList),
     canActivate: [authGuard]
   },
   {
     path: 'projects',
-    component: ProjectList,
+    loadComponent: () =>
+      import('./features/projects/project-list/project-list').then(m => m.ProjectList),
     canActivate: [authGuard]
   },
   {

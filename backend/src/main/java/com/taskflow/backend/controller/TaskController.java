@@ -1,5 +1,7 @@
 package com.taskflow.backend.controller;
 
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+
 import com.taskflow.backend.dto.TaskRequest;
 import com.taskflow.backend.dto.TaskResponse;
 import com.taskflow.backend.dto.TaskPageResponse;
@@ -16,6 +18,7 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
 @RestController
+@SecurityRequirement(name = "bearerAuth")
 @RequestMapping("/api/tasks")
 @CrossOrigin(origins = "http://localhost:4200")
 public class TaskController {
